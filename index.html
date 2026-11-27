@@ -24,6 +24,7 @@
       --dashed-red: #ff9ab2;
       --primary-red: #e63956;
       --primary-red-soft: #ff6b85;
+      --pastel-red-star: #ff758f;
       --text-black: #221c1e;
       --text-muted: #8b7479;
       --btn-gradient: linear-gradient(135deg, #ff6b85 0%, #e11d48 100%);
@@ -46,7 +47,7 @@
       position: relative;
     }
 
-    /* ลูกเล่นดาวฟุ้งๆ ลอยขึ้น */
+    /* ลูกเล่นดาวฟุ้งๆ สีขาวแดงพาสเทล ลอยขึ้น */
     .star-layer {
       position: fixed;
       inset: 0;
@@ -59,8 +60,7 @@
       position: absolute;
       bottom: -40px;
       font-size: 18px;
-      color: #ff5c77;
-      text-shadow: 0 0 10px rgba(255, 107, 133, 0.55), 0 0 20px rgba(255, 182, 193, 0.7);
+      font-variant-emoji: text;
       animation: starRise 11s linear infinite;
       opacity: 0;
       will-change: transform, opacity;
@@ -72,10 +72,10 @@
         opacity: 0;
       }
       15% {
-        opacity: 0.9;
+        opacity: 0.92;
       }
       50% {
-        transform: translateY(-55vh) translateX(12px) scale(1.1) rotate(180deg);
+        transform: translateY(-55vh) translateX(12px) scale(1.12) rotate(180deg);
         opacity: 0.85;
       }
       85% {
@@ -211,16 +211,17 @@
       margin-bottom: 8px;
     }
 
+    /* ไบโอแบบไม่มีกรอบ */
     .bio-box {
       font-size: 14px;
       line-height: 1.7;
       color: var(--text-black);
       margin-bottom: 20px;
       white-space: pre-line;
-      padding: 8px 12px;
-      background: var(--soft-red);
-      border-radius: 18px;
-      border: 1px solid var(--border-red);
+      padding: 2px 6px;
+      background: none;
+      border: none;
+      border-radius: 0;
     }
 
     .action-links {
@@ -355,7 +356,9 @@
     }
 
     .reviewer-stars {
-      font-size: 12px;
+      font-size: 12.5px;
+      color: var(--pastel-red-star);
+      font-variant-emoji: text;
     }
 
     .reviewer-msg {
@@ -469,6 +472,8 @@
       background: none;
       border: none;
       font-size: 24px;
+      color: var(--pastel-red-star);
+      font-variant-emoji: text;
       cursor: pointer;
       opacity: 0.25;
       transition: transform 0.15s, opacity 0.15s;
@@ -509,7 +514,7 @@
   <!-- เพลงพื้นหลัง (แตะตรงไหนเล่นทันที) -->
   <audio id="bgMusic" loop preload="auto" playsinline src="https://file.garden/asG8Gt-rqWIpi3II/When%20You%20Wish%20Upon%20a%20Star%20(From%20Pinocchio%20)%20%5BInstrumental%20Philharmonic%20Orchestra%20Version%5D.mp3"></audio>
 
-  <!-- ลูกเล่นดาวฟุ้งๆ ลอยขึ้น -->
+  <!-- ลูกเล่นดาวฟุ้งๆ สีขาวแดงพาสเทล ลอยขึ้น -->
   <div class="star-layer" id="starLayer"></div>
 
   <div class="container">
@@ -825,14 +830,22 @@
     document.addEventListener('touchstart', playOnAnyTouch, { passive: true });
     document.addEventListener('click', playOnAnyTouch, { passive: true });
 
-    // ลูกเล่นดาวฟุ้งๆ ลอยขึ้น
+    // ลูกเล่นดาวฟุ้งๆ สีขาวแดงพาสเทล ลอยขึ้น
     const starSymbols = ['✦', '✧', '⋆', '✩'];
+    const pastelRedWhiteStars = [
+      { color: '#ff758f', glow: '0 0 10px rgba(255, 117, 143, 0.7), 0 0 20px rgba(255, 179, 193, 0.85)' },
+      { color: '#ff9ebb', glow: '0 0 10px rgba(255, 158, 187, 0.75), 0 0 22px rgba(255, 214, 224, 0.9)' },
+      { color: '#ffffff', glow: '0 0 9px rgba(255, 143, 163, 0.75), 0 0 18px rgba(255, 255, 255, 0.95)' }
+    ];
     const starLayer = document.getElementById('starLayer');
 
     function spawnFloatingStar() {
       const star = document.createElement('div');
+      const tone = pastelRedWhiteStars[Math.floor(Math.random() * pastelRedWhiteStars.length)];
       star.className = 'floating-star';
       star.textContent = starSymbols[Math.floor(Math.random() * starSymbols.length)];
+      star.style.color = tone.color;
+      star.style.textShadow = tone.glow;
       star.style.left = (4 + Math.random() * 92) + 'vw';
       star.style.fontSize = (15 + Math.random() * 12) + 'px';
       star.style.animationDuration = (8.5 + Math.random() * 5.5) + 's';
