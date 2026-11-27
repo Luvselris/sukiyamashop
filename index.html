@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>SukiYama shop ♡</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500;600&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Firebase SDK (สำหรับระบบรีวิวฝั่งลูกค้า) -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+  <style>
+    :root {
+      --bg-top: #fff9fa;
+      --bg-mid: #ffffff;
+      --bg-bottom: #ffeef2;
+      --card-bg: rgba(255, 255, 255, 0.96);
+      --soft-red: #fff0f4;
+      --border-red: #ffd6e0;
+      --dashed-red: #ff9ab2;
+      --primary-red: #e63956;
+      --primary-red-soft: #ff6b85;
+      --text-black: #221c1e;
+      --text-muted: #8b7479;
+      --btn-gradient: linear-gradient(135deg, #ff6b85 0%, #e11d48 100%);
+      --glow-shadow: 0 12px 30px rgba(230, 57, 86, 0.14);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Quicksand', 'Mitr', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: radial-gradient(circle at top, var(--bg-top) 0%, var(--bg-mid) 56%, var(--bg-bottom) 100%);
+      color: var(--text-black);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* ลูกเล่นดาวฟุ้งๆ ลอยขึ้น */
+    .star-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      overflow: hidden;
+    }
+
+    .floating-star {
+      position: absolute;
+      bottom: -40px;
+      font-size: 18px;
+      color: #ff5c77;
+      text-shadow: 0 0 10px rgba(255, 107, 133, 0.55), 0 0 20px rgba(255, 182, 193, 0.7);
+      animation: starRise 11s linear infinite;
+      opacity: 0;
+      will-change: transform, opacity;
+    }
+
+    @keyframes starRise {
+      0% {
+        transform: translateY(0) translateX(0) scale(0.75) rotate(0deg);
+        opacity: 0;
+      }
+      15% {
+        opacity: 0.9;
+      }
+      50% {
+        transform: translateY(-55vh) translateX(12px) scale(1.1) rotate(180deg);
+        opacity: 0.85;
+      }
+      85% {
+        opacity: 0.7;
+      }
+      100% {
+        transform: translateY(-115vh) translateX(-10px) scale(0.8) rotate(360deg);
+        opacity: 0;
+      }
+    }
+
+    .container {
+      max-width: 420px;
+      margin: 0 auto;
+      padding: 18px 16px 80px;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Top Navigation Bar */
+    .nav-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      padding: 10px 14px;
+      border-radius: 24px;
+      border: 1.5px solid var(--border-red);
+      box-shadow: 0 6px 18px rgba(230, 57, 86, 0.08);
+      margin-bottom: 18px;
+      gap: 6px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .brand {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--primary-red);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .music-toggle-chip {
+      border: 1px solid var(--border-red);
+      background: var(--soft-red);
+      color: var(--primary-red);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .nav-btn {
+      border: none;
+      background: transparent;
+      padding: 6px 8px;
+      border-radius: 14px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .nav-btn.active {
+      background: var(--soft-red);
+      color: var(--primary-red);
+      font-weight: 700;
+    }
+
+    .tab-content {
+      display: none;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Main Card */
+    .main-card {
+      background: var(--card-bg);
+      backdrop-filter: blur(14px);
+      border-radius: 30px;
+      padding: 24px 20px;
+      box-shadow: var(--glow-shadow);
+      border: 1.5px solid var(--border-red);
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .profile-img-container {
+      display: inline-block;
+      margin-bottom: 12px;
+    }
+
+    .profile-img {
+      width: 92px;
+      height: 92px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 3.5px solid #ffffff;
+      box-shadow: 0 0 0 2px var(--primary-red-soft), 0 8px 20px rgba(230, 57, 86, 0.22);
+      background: #ffffff;
+      display: block;
+    }
+
+    .shop-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--primary-red);
+      margin-bottom: 8px;
+    }
+
+    .bio-box {
+      font-size: 14px;
+      line-height: 1.7;
+      color: var(--text-black);
+      margin-bottom: 20px;
+      white-space: pre-line;
+      padding: 8px 12px;
+      background: var(--soft-red);
+      border-radius: 18px;
+      border: 1px solid var(--border-red);
+    }
+
+    .action-links {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .action-btn {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #ffffff;
+      border: 1.5px solid var(--border-red);
+      padding: 13px 18px;
+      border-radius: 20px;
+      text-decoration: none;
+      color: var(--text-black);
+      font-size: 13.5px;
+      font-weight: 600;
+      box-shadow: 0 4px 12px rgba(230, 57, 86, 0.08);
+      transition: all 0.2s ease;
+    }
+
+    .action-btn:hover {
+      border-color: var(--primary-red-soft);
+      background: #fff9fb;
+    }
+
+    .action-btn:active {
+      transform: scale(0.98);
+      background: var(--soft-red);
+    }
+
+    .action-btn .sub-text {
+      font-size: 11.5px;
+      color: var(--primary-red);
+      font-weight: 600;
+    }
+
+    .score-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .score-card {
+      background: #ffffff;
+      border-radius: 22px;
+      padding: 14px 12px;
+      border: 1.5px solid var(--border-red);
+      box-shadow: 0 4px 12px rgba(230, 57, 86, 0.06);
+    }
+
+    .score-num {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--primary-red);
+      margin-bottom: 2px;
+    }
+
+    .score-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* Section Headings */
+    .section-title-red {
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--primary-red);
+      margin-bottom: 6px;
+    }
+
+    .section-subtitle-black {
+      font-size: 13px;
+      color: var(--text-black);
+      margin-bottom: 16px;
+      font-weight: 500;
+    }
+
+    .btn-pink-action {
+      width: 100%;
+      background: var(--btn-gradient);
+      color: #ffffff;
+      border: none;
+      padding: 13px;
+      border-radius: 22px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(225, 29, 72, 0.28);
+      transition: all 0.2s ease;
+      margin-bottom: 18px;
+    }
+
+    .btn-pink-action:active {
+      transform: scale(0.98);
+    }
+
+    .reviews-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 400px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .review-item {
+      background: #ffffff;
+      border-radius: 18px;
+      padding: 14px 16px;
+      border: 1.5px solid var(--border-red);
+      text-align: left;
+      box-shadow: 0 3px 10px rgba(230, 57, 86, 0.06);
+    }
+
+    .review-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+
+    .reviewer-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-black);
+    }
+
+    .reviewer-stars {
+      font-size: 12px;
+    }
+
+    .reviewer-msg {
+      font-size: 12.5px;
+      color: var(--text-black);
+      line-height: 1.5;
+    }
+
+    .reviewer-date {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-align: right;
+      margin-top: 4px;
+    }
+
+    .dashed-pink-box {
+      background: var(--soft-red);
+      border: 1.5px dashed var(--dashed-red);
+      border-radius: 20px;
+      padding: 16px 18px;
+      margin-bottom: 18px;
+      font-size: 13.5px;
+      line-height: 1.8;
+      color: var(--text-black);
+    }
+
+    .dashed-pink-center {
+      text-align: center;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--primary-red);
+      letter-spacing: 2px;
+    }
+
+    .detail-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      color: var(--text-black);
+      font-size: 13.5px;
+      font-weight: 500;
+    }
+
+    /* Review Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(34, 28, 30, 0.45);
+      backdrop-filter: blur(6px);
+      z-index: 9999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 360px;
+      background: #ffffff;
+      border-radius: 26px;
+      padding: 22px 20px;
+      box-shadow: 0 16px 40px rgba(225, 29, 72, 0.25);
+      border: 1.5px solid var(--border-red);
+      animation: popIn 0.22s ease;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.92); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .modal-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--primary-red);
+    }
+
+    .close-btn {
+      background: var(--soft-red);
+      border: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      color: var(--primary-red);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .star-select-box {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .star-btn {
+      background: none;
+      border: none;
+      font-size: 24px;
+      cursor: pointer;
+      opacity: 0.25;
+      transition: transform 0.15s, opacity 0.15s;
+    }
+
+    .star-btn.active {
+      opacity: 1;
+      transform: scale(1.12);
+    }
+
+    .input-field, .textarea-field {
+      width: 100%;
+      padding: 11px 16px;
+      border: 1.5px solid var(--border-red);
+      border-radius: 16px;
+      font-size: 13px;
+      background: #ffffff;
+      color: var(--text-black);
+      outline: none;
+      margin-bottom: 12px;
+    }
+
+    .input-field:focus, .textarea-field:focus {
+      border-color: var(--primary-red-soft);
+      box-shadow: 0 0 0 3px rgba(255, 107, 133, 0.18);
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-top: 22px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- เพลงพื้นหลัง (แตะตรงไหนเล่นทันที) -->
+  <audio id="bgMusic" loop preload="auto" playsinline src="https://file.garden/asG8Gt-rqWIpi3II/When%20You%20Wish%20Upon%20a%20Star%20(From%20Pinocchio%20)%20%5BInstrumental%20Philharmonic%20Orchestra%20Version%5D.mp3"></audio>
+
+  <!-- ลูกเล่นดาวฟุ้งๆ ลอยขึ้น -->
+  <div class="star-layer" id="starLayer"></div>
+
+  <div class="container">
+
+    <!-- Top Navigation Bar -->
+    <div class="nav-bar">
+      <div class="brand-group">
+        <span class="brand">SukiYama shop</span>
+        <button type="button" class="music-toggle-chip" id="musicChip" onclick="toggleMusicManual(event)">✦ เพลง</button>
+      </div>
+      <div class="nav-links">
+        <button type="button" class="nav-btn active" id="tabNavHome" onclick="switchNav('home')">Home</button>
+        <button type="button" class="nav-btn" id="tabNavReviews" onclick="switchNav('reviews')">Reviews</button>
+        <button type="button" class="nav-btn" id="tabNavContact" onclick="switchNav('contact')">Contact</button>
+        <button type="button" class="nav-btn" id="tabNavDetails" onclick="switchNav('details')">Details</button>
+      </div>
+    </div>
+
+    <!-- 1. หน้า HOME -->
+    <div id="homeSection" class="tab-content active">
+      <div class="main-card">
+        <div class="profile-img-container">
+          <img class="profile-img" src="https://files.catbox.moe/mk9yyi.jpeg" alt="SukiYama shop">
+        </div>
+
+        <h1 class="shop-title">SukiYama shop</h1>
+
+        <div class="bio-box">♪ ขอบคุณที่สนใจนะคับ♡</div>
+
+        <div class="action-links">
+          <a href="https://lin.ee/RwMRepA" target="_blank" rel="noopener noreferrer" class="action-btn">
+            <span>สั่งซื้อ / สอบถาม</span>
+            <span class="sub-text">click to chat</span>
+          </a>
+          <a href="https://linkbio.co/8112704aP6JtF" target="_blank" rel="noopener noreferrer" class="action-btn">
+            <span>ตัวอย่างงานป้าย</span>
+            <span class="sub-text">click to view</span>
+          </a>
+        </div>
+
+        <div class="score-grid">
+          <div class="score-card">
+            <div class="score-num" id="totalReviewsCount">0</div>
+            <div class="score-label">Total Reviews</div>
+          </div>
+          <div class="score-card">
+            <div class="score-num" id="averageRating">5.0</div>
+            <div class="score-label">Rating ★</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. หน้า REVIEWS -->
+    <div id="reviewsSection" class="tab-content">
+      <div class="main-card">
+        <h2 class="section-title-red">Reviews / Feedback</h2>
+        <div class="section-subtitle-black">ขอบคุณสำหรับทุกการซื้อขายนะคับ ♪</div>
+
+        <button type="button" class="btn-pink-action" onclick="openReviewModal()">
+          Click for Review
+        </button>
+
+        <div class="reviews-list" id="reviewsContainer">
+          <p style="font-size: 12.5px; color: var(--text-muted); margin: 20px 0;">
+            ยังไม่มีรีวิว มาเป็นคนแรกเลยน้า ♡
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. หน้า CONTACT -->
+    <div id="contactSection" class="tab-content">
+      <div class="main-card">
+        <h2 class="section-title-red">Contact</h2>
+        <div class="section-subtitle-black">ช่องทางการติดต่อ</div>
+
+        <div class="dashed-pink-box">
+          <div class="dashed-pink-center">♡♡♡</div>
+        </div>
+
+        <div class="action-links" style="margin-bottom: 0;">
+          <a href="https://lin.ee/QXq2pFB" target="_blank" rel="noopener noreferrer" class="action-btn">
+            <span>Line official</span>
+            <span class="sub-text">@575eujst</span>
+          </a>
+          <a href="https://www.facebook.com/share/1CfSJx5oUK/?mibextid=wwXIfr" target="_blank" rel="noopener noreferrer" class="action-btn">
+            <span>Facebook</span>
+            <span class="sub-text">SukiYama shop</span>
+          </a>
+          <a href="https://www.instagram.com/sukiiiyamaa_zhop?dmpr=MWo3aHY2d3l3cGp4NA%3D%3D&utm_source=qr" target="_blank" rel="noopener noreferrer" class="action-btn">
+            <span>Instagram</span>
+            <span class="sub-text">sukiiiyamaa_zhop</span>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. หน้า DETAILS -->
+    <div id="detailsSection" class="tab-content">
+      <div class="main-card">
+        <h2 class="section-title-red">Our store</h2>
+
+        <div class="dashed-pink-box">
+          <ul class="detail-list">
+            <li>• รับทำป้าย</li>
+            <li>• เช่าแอพพรีเมียม</li>
+            <li>• ส่งสติ๊กเกอร์ / ธีม / อิโมจิ / เมโลดี้ ไลน์</li>
+            <li>• ขายแอคเคาท์ต่างๆ</li>
+            <li>• รับวาดรูป</li>
+          </ul>
+        </div>
+
+        <div class="section-subtitle-black" style="margin-bottom: 0;">♡♡♡</div>
+      </div>
+    </div>
+
+    <div class="footer-note">SukiYama shop ♡</div>
+  </div>
+
+  <!-- Modal เขียนรีวิว -->
+  <div class="modal-overlay" id="reviewModal">
+    <div class="modal-card">
+      <div class="modal-top">
+        <span class="modal-title">Click for Review ♡</span>
+        <button type="button" class="close-btn" onclick="closeReviewModal()">✕</button>
+      </div>
+
+      <div class="star-select-box">
+        <button type="button" class="star-btn active" onclick="setStars(1)">★</button>
+        <button type="button" class="star-btn active" onclick="setStars(2)">★</button>
+        <button type="button" class="star-btn active" onclick="setStars(3)">★</button>
+        <button type="button" class="star-btn active" onclick="setStars(4)">★</button>
+        <button type="button" class="star-btn active" onclick="setStars(5)">★</button>
+      </div>
+
+      <input type="text" class="input-field" id="customerName" placeholder="ชื่อของคุณ">
+      <textarea class="textarea-field" id="customerFeedback" rows="3" placeholder="เขียนรีวิวหรือความประทับใจได้เลยนะคะ..."></textarea>
+
+      <button type="button" class="btn-pink-action" id="submitReviewBtn" style="margin-bottom: 0;" onclick="sendReview()">
+        ส่งรีวิว ♡
+      </button>
+    </div>
+  </div>
+
+  <script>
+    function escapeText(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function switchNav(tab) {
+      const tabs = ['home', 'reviews', 'contact', 'details'];
+      tabs.forEach(t => {
+        const sec = document.getElementById(t + 'Section');
+        const btn = document.getElementById('tabNav' + t.charAt(0).toUpperCase() + t.slice(1));
+        if (t === tab) {
+          sec.classList.add('active');
+          btn.classList.add('active');
+        } else {
+          sec.classList.remove('active');
+          btn.classList.remove('active');
+        }
+      });
+    }
+
+    function openReviewModal() {
+      document.getElementById('reviewModal').classList.add('active');
+    }
+
+    function closeReviewModal() {
+      document.getElementById('reviewModal').classList.remove('active');
+    }
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCpAGDSy1NRgmLV_g7qJrCpwOhU9MrfQyY",
+      authDomain: "benefitie.firebaseapp.com",
+      projectId: "benefitie",
+      storageBucket: "benefitie.firebasestorage.app",
+      messagingSenderId: "270365672215",
+      appId: "1:270365672215:web:230d1491091e26ce83ed52"
+    };
+
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
+    }
+    const db = firebase.firestore();
+
+    let currentRating = 5;
+    function setStars(star) {
+      currentRating = star;
+      const btns = document.querySelectorAll('.star-btn');
+      btns.forEach((btn, idx) => {
+        if (idx < star) btn.classList.add('active');
+        else btn.classList.remove('active');
+      });
+    }
+
+    function listenReviews() {
+      db.collection("sukiyama_reviews")
+        .orderBy("createdAt", "desc")
+        .onSnapshot(snapshot => {
+          const container = document.getElementById('reviewsContainer');
+          const countNum = document.getElementById('totalReviewsCount');
+          const avgNum = document.getElementById('averageRating');
+
+          if (snapshot.empty) {
+            container.innerHTML = '<p style="font-size: 12.5px; color: var(--text-muted); margin: 20px 0;">ยังไม่มีรีวิว มาเป็นคนแรกเลยน้า ♡</p>';
+            countNum.textContent = '0';
+            avgNum.textContent = '5.0';
+            return;
+          }
+
+          let html = '';
+          let totalStars = 0;
+          let count = 0;
+
+          snapshot.forEach(doc => {
+            const data = doc.data();
+            const stars = Number(data.stars) || 5;
+            count++;
+            totalStars += stars;
+            html += `
+              <div class="review-item">
+                <div class="review-item-top">
+                  <span class="reviewer-name">${escapeText(data.name)}</span>
+                  <span class="reviewer-stars">${'★'.repeat(stars)}</span>
+                </div>
+                <div class="reviewer-msg">${escapeText(data.feedback)}</div>
+                <div class="reviewer-date">${escapeText(data.dateStr || 'เมื่อเร็วๆ นี้')}</div>
+              </div>
+            `;
+          });
+
+          container.innerHTML = html;
+          countNum.textContent = count;
+          avgNum.textContent = (totalStars / count).toFixed(1);
+        });
+    }
+
+    async function sendReview() {
+      const name = document.getElementById('customerName').value.trim();
+      const feedback = document.getElementById('customerFeedback').value.trim();
+      const btn = document.getElementById('submitReviewBtn');
+
+      if (!name || !feedback) {
+        alert('กรุณากรอกชื่อและข้อความรีวิวก่อนส่งนะคะ ♡');
+        return;
+      }
+
+      btn.disabled = true;
+      try {
+        const now = new Date();
+        const dateStr = now.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
+
+        await db.collection("sukiyama_reviews").add({
+          name,
+          stars: currentRating,
+          feedback,
+          dateStr,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+
+        document.getElementById('customerName').value = '';
+        document.getElementById('customerFeedback').value = '';
+        setStars(5);
+        closeReviewModal();
+        alert('ขอบคุณสำหรับรีวิวนะคะ ♡');
+      } catch (e) {
+        alert('ส่งรีวิวไม่สำเร็จ ลองใหม่อีกครั้งนะคะ');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    listenReviews();
+
+    // เพลง: แตะตรงไหนเล่นทันที
+    const bgMusic = document.getElementById('bgMusic');
+    const musicChip = document.getElementById('musicChip');
+    let userMuted = false;
+
+    function syncMusicChip() {
+      musicChip.textContent = bgMusic && !bgMusic.paused ? '♪ เล่นอยู่' : '✦ เพลง';
+    }
+
+    bgMusic.addEventListener('play', syncMusicChip);
+    bgMusic.addEventListener('pause', syncMusicChip);
+
+    function playOnAnyTouch() {
+      if (userMuted) return;
+      if (bgMusic && bgMusic.paused) {
+        bgMusic.play().catch(() => {});
+      }
+    }
+
+    function toggleMusicManual(e) {
+      e.stopPropagation();
+      if (!bgMusic) return;
+      if (bgMusic.paused) {
+        userMuted = false;
+        bgMusic.play().catch(() => {});
+      } else {
+        userMuted = true;
+        bgMusic.pause();
+      }
+    }
+
+    document.addEventListener('pointerdown', playOnAnyTouch, { passive: true });
+    document.addEventListener('touchstart', playOnAnyTouch, { passive: true });
+    document.addEventListener('click', playOnAnyTouch, { passive: true });
+
+    // ลูกเล่นดาวฟุ้งๆ ลอยขึ้น
+    const starSymbols = ['✦', '✧', '⋆', '✩'];
+    const starLayer = document.getElementById('starLayer');
+
+    function spawnFloatingStar() {
+      const star = document.createElement('div');
+      star.className = 'floating-star';
+      star.textContent = starSymbols[Math.floor(Math.random() * starSymbols.length)];
+      star.style.left = (4 + Math.random() * 92) + 'vw';
+      star.style.fontSize = (15 + Math.random() * 12) + 'px';
+      star.style.animationDuration = (8.5 + Math.random() * 5.5) + 's';
+      starLayer.appendChild(star);
+      setTimeout(() => star.remove(), 14500);
+    }
+
+    for (let i = 0; i < 6; i++) {
+      setTimeout(spawnFloatingStar, i * 450);
+    }
+    setInterval(spawnFloatingStar, 1050);
+  </script>
+</body>
+</html>
